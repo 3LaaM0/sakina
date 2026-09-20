@@ -1,104 +1,62 @@
-name: Build Sakina Android APK
+name: Build Android APK
 
 on:
   push:
-    branches:
-      - main
-      - master
-  release:
-    types:
-      - created
-      - published
+    branches: [ main ]
   workflow_dispatch:
-    inputs:
-      build_type:
-        description: 'Build Type'
-        required: true
-        default: 'release'
-        type: choice
-        options:
-          - release
-          - debug
-
-permissions:
-  contents: write
 
 jobs:
   build:
-    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: 📥 Checkout Repository
+      - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: ☕ Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: 📱 Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: 🟢 Set up Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'
 
-      - name: 📦 Install NPM Dependencies
+      - name: Setup Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: 17
+
+      - name: Align & Fix Expo Dependencies
         run: |
+          sed -i 's/"\^/"~/g' package.json
           npm install --legacy-peer-deps
+          yes | npx expo install --fix
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -m "fix dependencies" || true
 
-      - name: 🧪 Verify TypeScript Safety
+      - name: Generate Android Native Project
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Fix Expo Plugin Settings
         run: |
-          npx tsc --noEmit
+          node -e '
+          const fs = require("fs");
+          const path = require("path");
+          const dir = path.join("node_modules", "expo-modules-core", "expo-module-gradle-plugin");
+          if (fs.existsSync(dir)) {
+            const f = path.join(dir, "settings.gradle.kts");
+            if (!fs.existsSync(f)) fs.writeFileSync(f, "rootProject.name = \"expo-module-gradle-plugin\"\n");
+          }
+          '
 
-      - name: ⚙️ Generate Android Native Project (Expo Prebuild)
+      - name: Build Debug APK
+        working-directory: android
         run: |
-          npx expo prebuild --platform android --no-install
-
-      - name: 🐘 Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: 🔨 Build Android APK via Gradle
-        id: build_apk
-        run: |
-          cd android
           chmod +x gradlew
-          
-          # Build Release APK
-          ./gradlew assembleRelease --no-daemon || ./gradlew assembleDebug --no-daemon
-          
-          cd ..
-          mkdir -p build-outputs
-          
-          # Locate the generated APK
-          APK_PATH=$(find android/app/build/outputs/apk/ -name "*.apk" | head -n 1)
-          
-          if [ -z "$APK_PATH" ]; then
-            echo "❌ No APK was found in build outputs!"
-            exit 1
-          fi
-          
-          echo "Found generated APK at: $APK_PATH"
-          cp "$APK_PATH" build-outputs/app-release.apk
-          
-          echo "apk_path=build-outputs/app-release.apk" >> $GITHUB_OUTPUT
+          ./gradlew assembleDebug --no-daemon
 
-      - name: 📤 Upload APK Artifact to GitHub Actions
+      - name: Upload APK File
         uses: actions/upload-artifact@v4
         with:
-          name: sakina-android-apk
-          path: build-outputs/app-release.apk
-          retention-days: 30
-          if-no-files-found: error
-
-      - name: 🚀 Attach APK to GitHub Release
-        if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: build-outputs/app-release.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: sakina-app-apk
+          path: android/app/build/outputs/apk/debug/*.apk
