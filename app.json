@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "سَكِينَة",
+    "slug": "sakina",
+    "scheme": "sakina",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F7F4EE"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sakina.app",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"],
+        "NSLocationWhenInUseUsageDescription": "تطبيق سكينة يحتاج إلى موقعك الجغرافي لحساب مواقيت الصلاة واتجاه القبلة بدقة دون اتصال بالإنترنت.",
+        "NSMotionUsageDescription": "تطبيق سكينة يستخدم مستشعر البوصلة لتحديد اتجاه القبلة المشرفة بدقة ثلاثية الأبعاد."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#F7F4EE"
+      },
+      "package": "com.sakina.app",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "VIBRATE",
+        "SCHEDULE_EXACT_ALARM",
+        "POST_NOTIFICATIONS",
+        "WAKE_LOCK",
+        "FOREGROUND_SERVICE"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#234E38"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "تطبيق سكينة يحتاج لتحديد إحداثيات موقعك لحساب مواقيت الصلاة واتجاه القبلة محلياً."
+        }
+      ],
+      "expo-font",
+      "expo-sqlite"
+    ],
+    "extra": {
+      "supportsRTL": true,
+      "eas": {
+        "projectId": "sakina-offline-app"
+      }
+    }
+  }
+}
